@@ -605,7 +605,7 @@ function exportPDF() {
     doc.text("Legend: P = Present, AB = Absent, — = Pending / no session. Attendance % = present lectures / eligible lectures.", pageLeft, Math.min(y + 7, 202));
   });
 
-  doc.save("date_wise_attendance_report.pdf");
+  doc.save("Date_wise_attendance_report.pdf");
 }
 
 function downloadBackup(){const a=document.createElement("a");a.href="data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(db,null,2));a.download=`attendance_backup_${today()}.json`;a.click()}
