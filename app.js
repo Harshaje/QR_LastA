@@ -468,89 +468,146 @@ function exportExcel(){
   const rows=filteredAttendance(),data=rows.map(a=>{const st=db.students.find(s=>s.id===a.studentId)||{},su=db.subjects.find(s=>s.id===a.subjectId)||{},se=db.sessions.find(s=>s.id===a.sessionId)||{};return{RollNo:st.rollNo||"",Name:st.name||"",Class:st.className||"",Division:st.division||"",Email:st.email||"",Subject:su.name||"",SubjectCode:su.code||"",Session:se.title||"",Date:a.date||"",Time:a.time||"",Status:a.status==="Absent"?"AB":(a.status||"")}});
   const ws=XLSX.utils.json_to_sheet(data),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Attendance");XLSX.writeFile(wb,"subject_wise_attendance.xlsx")
 }
-function exportPDF(){
-  const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
-  const subjectId=document.getElementById("reportSubject").value,from=document.getElementById("fromDate").value,to=document.getElementById("toDate").value,studentId=document.getElementById("reportStudent").value;
-  const sessions=db.sessions.filter(s=>(!subjectId||s.subjectId===subjectId)&&(!from||s.date>=from)&&(!to||s.date<=to)).sort((a,b)=>a.date.localeCompare(b.date)||String(a.startTime||"").localeCompare(String(b.startTime||"")));
-  const students=(studentId?db.students.filter(s=>s.id===studentId):db.students).filter(st=>sessions.some(se=>(se.studentIds||getSubjectRoster(db.subjects.find(x=>x.id===se.subjectId)||{studentIds:[]}).map(x=>x.id)).includes(st.id)));
-  if(!sessions.length){alert("No lecture sessions found for the selected filters.");return}
-  const uniqueDates=[...new Set(sessions.map(s=>s.date))];
-  const subjectName=subjectId?(db.subjects.find(s=>s.id===subjectId)?.name||"Selected Subject"):"All Subjects";
-  const pageLeft=10,pageRight=287,pageWidth=pageRight-pageLeft,top=31,rowH=8,bottom=194;
-  const textWidth=(value,size=7)=>{doc.setFontSize(size);return doc.getTextWidth(String(value??""))};
-  const getStatus=(st,date,eligible)=>{
-    const dateSessions=eligible.filter(se=>se.date===date);
-    if(!dateSessions.length)return "—";
-    if(dateSessions.some(se=>db.attendance.some(a=>a.sessionId===se.id&&a.studentId===st.id&&a.status==="Present")))return "P";
-    return dateSessions.every(se=>!!se.endTime)?"AB":"—";
+function exportPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  
+  const subjectId = document.getElementById("reportSubject").value;
+  const from = document.getElementById("fromDate").value;
+  const to = document.getElementById("toDate").value;
+  const studentId = document.getElementById("reportStudent").value;
+
+  const sessions = db.sessions
+    .filter(s => (!subjectId || s.subjectId === subjectId) && (!from || s.date >= from) && (!to || s.date <= to))
+    .sort((a, b) => a.date.localeCompare(b.date) || String(a.startTime || "").localeCompare(String(b.startTime || "")));
+
+  const students = (studentId ? db.students.filter(s => s.id === studentId) : db.students)
+    .filter(st => sessions.some(se => (se.studentIds || getSubjectRoster(db.subjects.find(x => x.id === se.subjectId) || { studentIds: [] }).map(x => x.id)).includes(st.id)));
+
+  if (!sessions.length) {
+    alert("No lecture sessions found for the selected filters.");
+    return;
+  }
+
+  const uniqueDates = [...new Set(sessions.map(s => s.date))];
+  const subjectName = subjectId ? (db.subjects.find(s => s.id === subjectId)?.name || "Selected Subject") : "All Subjects";
+  const pageLeft = 10, pageRight = 287, pageWidth = pageRight - pageLeft, top = 31, rowH = 8, bottom = 194;
+  
+  const textWidth = (value, size = 7) => {
+    doc.setFontSize(size);
+    return doc.getTextWidth(String(value ?? ""));
   };
-  // Split date columns into groups that fit the page after content-based sizing.
-  const dateGroups=[];let current=[];
-  uniqueDates.forEach(date=>{
-    const candidate=[...current,date];
-    const widths=[Math.max(18,...students.map(st=>textWidth(st.rollNo,7)+4)),Math.max(25,...students.map(st=>textWidth(st.name,7)+4)),...candidate.map(d=>Math.max(17,textWidth(d,7)+6)),Math.max(20,textWidth("Attendance %",7)+6)];
-    const total=widths.reduce((a,b)=>a+b,0);
-    if(current.length&&total>pageWidth){dateGroups.push(current);current=[date]}else current=candidate;
+
+  const getStatus = (st, date, eligible) => {
+    const dateSessions = eligible.filter(se => se.date === date);
+    if (!dateSessions.length) return "—";
+    if (dateSessions.some(se => db.attendance.some(a => a.sessionId === se.id && a.studentId === st.id && a.status === "Present"))) return "P";
+    return dateSessions.every(se => !!se.endTime) ? "AB" : "—";
+  };
+
+  // Split date columns into groups that fit the page
+  const dateGroups = [];
+  let current = [];
+  uniqueDates.forEach(date => {
+    const candidate = [...current, date];
+    const widths = [
+      Math.max(18, ...students.map(st => textWidth(st.rollNo, 7) + 4)),
+      Math.max(25, ...students.map(st => textWidth(st.name, 7) + 4)),
+      ...candidate.map(d => Math.max(17, textWidth(d, 7) + 6)),
+      Math.max(20, textWidth("Attendance %", 7) + 6)
+    ];
+    const total = widths.reduce((a, b) => a + b, 0);
+    if (current.length && total > pageWidth) {
+      dateGroups.push(current);
+      current = [date];
+    } else {
+      current = candidate;
+    }
   });
-  if(current.length)dateGroups.push(current);
-  doc.setFillColor(255,255,255);
-  doc.setTextColor(0,0,0);
-  dateGroups.forEach((dates,pageIndex)=>{
-    if(pageIndex)doc.addPage();
-    doc.setFont("helvetica","bold");doc.setFontSize(16);doc.setTextColor(0,0,0);doc.text("DATE-WISE ATTENDANCE REPORT",pageLeft,15);
-    doc.setTextColor(35,45,65);
-    doc.setFont("helvetica","normal");doc.setFontSize(8);
-    doc.text(`Subject: ${subjectName}    Period: ${reportPeriodLabel()}    Date group ${pageIndex+1}/${dateGroups.length}`,pageLeft,22);
-    const headers=["Roll No","Student Name",...dates,"Attendance %"];
-    const rows=students.map(st=>{
-      const eligible=sessions.filter(se=>(se.studentIds||getSubjectRoster(db.subjects.find(x=>x.id===se.subjectId)||{studentIds:[]}).map(x=>x.id)).includes(st.id));
-      const present=eligible.filter(se=>db.attendance.some(a=>a.sessionId===se.id&&a.studentId===st.id&&a.status==="Present")).length;
-      const pct=eligible.length?(present/eligible.length*100).toFixed(1)+"%":"N/A";
-      return {values:[st.rollNo||"",st.name||"",...dates.map(date=>getStatus(st,date,eligible)),pct],eligible,pct};
-    });
-    const widths=headers.map((h,i)=>{
-      const contentMax=rows.reduce((m,r)=>Math.max(m,textWidth(r.values[i],7)),textWidth(h,7));
-      return Math.max(i===1?25: i>=2&&i<headers.length-1?17:18,contentMax+5);
-    });
-    const total=widths.reduce((a,b)=>a+b,0),scale=Math.min(1,pageWidth/total);
-    const fitted=widths.map(w=>w*scale);
+  if (current.length) dateGroups.push(current);
+
+  dateGroups.forEach((dates, pageIndex) => {
+    if (pageIndex) doc.addPage();
     
-const drawHeader = (y) => {
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7);
-  doc.setTextColor(0, 0, 0);
-  doc.setFillColor(255, 255, 255);
-  doc.setDrawColor(190);
+    // Title in pure black
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.setTextColor(0, 0, 0);
+    doc.text("DATE-WISE ATTENDANCE REPORT", pageLeft, 15);
+    
+    // Subtitle in pure black
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(0, 0, 0);
+    doc.text(`Subject: ${subjectName}    Period: ${reportPeriodLabel()}    Date group ${pageIndex + 1}/${dateGroups.length}`, pageLeft, 22);
 
-  let x = pageLeft;
-
-  headers.forEach((h, i) => {
-    doc.rect(x, y, fitted[i], rowH, "FD");
-    doc.text(String(h), x + 1.5, y + 5.2, {
-      maxWidth: fitted[i] - 3
+    const headers = ["Roll No", "Student Name", ...dates, "Attendance %"];
+    const rows = students.map(st => {
+      const eligible = sessions.filter(se => (se.studentIds || getSubjectRoster(db.subjects.find(x => x.id === se.subjectId) || { studentIds: [] }).map(x => x.id)).includes(st.id));
+      const present = eligible.filter(se => db.attendance.some(a => a.sessionId === se.id && a.studentId === st.id && a.status === "Present")).length;
+      const pct = eligible.length ? (present / eligible.length * 100).toFixed(1) + "%" : "N/A";
+      return { values: [st.rollNo || "", st.name || "", ...dates.map(date => getStatus(st, date, eligible)), pct], eligible, pct };
     });
-    x += fitted[i];
-  });
 
-  doc.setFont("helvetica", "normal");
-};
+    const widths = headers.map((h, i) => {
+      const contentMax = rows.reduce((m, r) => Math.max(m, textWidth(r.values[i], 7)), textWidth(h, 7));
+      return Math.max(i === 1 ? 25 : i >= 2 && i < headers.length - 1 ? 17 : 18, contentMax + 5);
+    });
+    const total = widths.reduce((a, b) => a + b, 0);
+    const scale = Math.min(1, pageWidth / total);
+    const fitted = widths.map(w => w * scale);
 
-    let y=top;drawHeader(y);y+=rowH;
-    rows.forEach(r=>{
-      if(y+rowH>bottom){doc.addPage();y=15;drawHeader(y);y+=rowH}
-      let x=pageLeft;doc.setFontSize(7);doc.setDrawColor(210);
-      r.values.forEach((v,i)=>{
-        doc.rect(x,y,fitted[i],rowH);
-        doc.text(String(v??""),x+1.5,y+5.2,{maxWidth:Math.max(1,fitted[i]-3)});
-        x+=fitted[i];
+    // Header: White fill, dark border, pure black bold text
+    const drawHeader = (y) => {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7);
+      doc.setTextColor(0, 0, 0);       // Pure black text
+      doc.setFillColor(255, 255, 255); // Pure white background
+      doc.setDrawColor(150);           // Clear gray border so header box is visible
+
+      let x = pageLeft;
+      headers.forEach((h, i) => {
+        doc.rect(x, y, fitted[i], rowH, "FD"); // Fill and Draw border
+        doc.text(String(h), x + 1.5, y + 5.2, { maxWidth: fitted[i] - 3 });
+        x += fitted[i];
       });
-      y+=rowH;
+
+      doc.setFont("helvetica", "normal");
+    };
+
+    let y = top;
+    drawHeader(y);
+    y += rowH;
+
+    // Body rows: Pure black text
+    doc.setTextColor(0, 0, 0);
+    rows.forEach(r => {
+      if (y + rowH > bottom) {
+        doc.addPage();
+        y = 15;
+        drawHeader(y);
+        y += rowH;
+      }
+      let x = pageLeft;
+      doc.setFontSize(7);
+      doc.setDrawColor(190);
+      r.values.forEach((v, i) => {
+        doc.rect(x, y, fitted[i], rowH);
+        doc.text(String(v ?? ""), x + 1.5, y + 5.2, { maxWidth: Math.max(1, fitted[i] - 3) });
+        x += fitted[i];
+      });
+      y += rowH;
     });
+
+    // Legend in pure black
     doc.setFontSize(7);
-    doc.text("Legend: P = Present, AB = Absent, — = Pending / no session. Attendance % = present lectures / eligible lectures.",pageLeft,Math.min(y+7,202));
+    doc.setTextColor(0, 0, 0);
+    doc.text("Legend: P = Present, AB = Absent, — = Pending / no session. Attendance % = present lectures / eligible lectures.", pageLeft, Math.min(y + 7, 202));
   });
+
   doc.save("date_wise_attendance_report.pdf");
 }
+
 function downloadBackup(){const a=document.createElement("a");a.href="data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(db,null,2));a.download=`attendance_backup_${today()}.json`;a.click()}
 function restoreBackup(event){
   const file=event.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const r=JSON.parse(reader.result);if(!r.students||!r.subjects||!r.sessions||!r.attendance)throw Error("Invalid");if(!confirm("Restore this backup?\n\nCurrent browser data will be replaced."))return;db=r;save();renderStudents();renderSubjects();renderSubjectSelects();renderStudentReportSelect();renderReport();alert("Backup restored successfully.")}catch(e){alert("Invalid backup file.")}};reader.readAsText(file)
