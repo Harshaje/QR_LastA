@@ -516,7 +516,6 @@ function exportPDF(){
     const fitted=widths.map(w=>w*scale);
     
 const drawHeader=(y)=>{
-    // Clean white table heading
     doc.setFont("helvetica","bold");
     doc.setFontSize(7);
     doc.setTextColor(0,0,0);
@@ -526,11 +525,14 @@ const drawHeader=(y)=>{
     let x=pageLeft;
 
     headers.forEach((h,i)=>{
-        // White background
+
+        // Remove coloured background
         doc.setFillColor(255,255,255);
+
+        // Draw white cell with thin border
         doc.rect(x,y,fitted[i],rowH,"FD");
 
-        // Black readable heading text
+        // Write black heading text
         doc.setTextColor(0,0,0);
         doc.text(
             String(h),
@@ -543,6 +545,7 @@ const drawHeader=(y)=>{
     });
 
     doc.setFont("helvetica","normal");
+    doc.setTextColor(0,0,0);
 };
 
     let y=top;drawHeader(y);y+=rowH;
