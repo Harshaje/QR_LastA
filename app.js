@@ -493,6 +493,8 @@ function exportPDF(){
     if(current.length&&total>pageWidth){dateGroups.push(current);current=[date]}else current=candidate;
   });
   if(current.length)dateGroups.push(current);
+  doc.setFillColor(255,255,255);
+  doc.setTextColor(0,0,0);
   dateGroups.forEach((dates,pageIndex)=>{
     if(pageIndex)doc.addPage();
     doc.setFont("helvetica","bold");doc.setFontSize(16);doc.setTextColor(0,0,0);doc.text("DATE-WISE ATTENDANCE REPORT",pageLeft,15);
@@ -512,12 +514,37 @@ function exportPDF(){
     });
     const total=widths.reduce((a,b)=>a+b,0),scale=Math.min(1,pageWidth/total);
     const fitted=widths.map(w=>w*scale);
-    const drawHeader=(y)=>{
-      doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setFillColor(0,0,0);doc.setDrawColor(190);
-      let x=pageLeft;
-      headers.forEach((h,i)=>{doc.rect(x,y,fitted[i],rowH,"D");const maxChars=Math.max(3,Math.floor((fitted[i]-3)/1.5));doc.text(String(h),x+1.5,y+5.2,{maxWidth:fitted[i]-3});x+=fitted[i]});
-      doc.setFont("helvetica","normal");
-    };
+    
+const drawHeader=(y)=>{
+    // Clean white table heading
+    doc.setFont("helvetica","bold");
+    doc.setFontSize(7);
+    doc.setTextColor(0,0,0);
+    doc.setDrawColor(150);
+    doc.setLineWidth(0.2);
+
+    let x=pageLeft;
+
+    headers.forEach((h,i)=>{
+        // White background
+        doc.setFillColor(255,255,255);
+        doc.rect(x,y,fitted[i],rowH,"FD");
+
+        // Black readable heading text
+        doc.setTextColor(0,0,0);
+        doc.text(
+            String(h),
+            x+1.5,
+            y+5.2,
+            {maxWidth:fitted[i]-3}
+        );
+
+        x+=fitted[i];
+    });
+
+    doc.setFont("helvetica","normal");
+};
+
     let y=top;drawHeader(y);y+=rowH;
     rows.forEach(r=>{
       if(y+rowH>bottom){doc.addPage();y=15;drawHeader(y);y+=rowH}
