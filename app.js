@@ -495,7 +495,7 @@ function exportPDF(){
   if(current.length)dateGroups.push(current);
   dateGroups.forEach((dates,pageIndex)=>{
     if(pageIndex)doc.addPage();
-    doc.setFont("helvetica","bold");doc.setFontSize(16);doc.setTextColor(31,75,153);doc.text("DATE-WISE ATTENDANCE REPORT",pageLeft,15);
+    doc.setFont("helvetica","bold");doc.setFontSize(16);doc.setTextColor(0,0,0);doc.text("DATE-WISE ATTENDANCE REPORT",pageLeft,15);
     doc.setTextColor(35,45,65);
     doc.setFont("helvetica","normal");doc.setFontSize(8);
     doc.text(`Subject: ${subjectName}    Period: ${reportPeriodLabel()}    Date group ${pageIndex+1}/${dateGroups.length}`,pageLeft,22);
@@ -513,9 +513,9 @@ function exportPDF(){
     const total=widths.reduce((a,b)=>a+b,0),scale=Math.min(1,pageWidth/total);
     const fitted=widths.map(w=>w*scale);
     const drawHeader=(y)=>{
-      doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setFillColor(230,235,245);doc.setDrawColor(190);
+      doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setFillColor(0,0,0);doc.setDrawColor(190);
       let x=pageLeft;
-      headers.forEach((h,i)=>{doc.rect(x,y,fitted[i],rowH,"FD");const maxChars=Math.max(3,Math.floor((fitted[i]-3)/1.5));doc.text(String(h),x+1.5,y+5.2,{maxWidth:fitted[i]-3});x+=fitted[i]});
+      headers.forEach((h,i)=>{doc.rect(x,y,fitted[i],rowH,"D");const maxChars=Math.max(3,Math.floor((fitted[i]-3)/1.5));doc.text(String(h),x+1.5,y+5.2,{maxWidth:fitted[i]-3});x+=fitted[i]});
       doc.setFont("helvetica","normal");
     };
     let y=top;drawHeader(y);y+=rowH;
