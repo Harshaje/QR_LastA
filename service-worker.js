@@ -1,4 +1,4 @@
-const CACHE_NAME = 'harsha-attendance-v7';
+const CACHE_NAME = 'harsha-attendance-v8';
 const APP_FILES = [
   './',
   './index.html',
