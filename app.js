@@ -515,37 +515,24 @@ function exportPDF(){
     const total=widths.reduce((a,b)=>a+b,0),scale=Math.min(1,pageWidth/total);
     const fitted=widths.map(w=>w*scale);
     
-const drawHeader=(y)=>{
-    doc.setFont("helvetica","bold");
-    doc.setFontSize(7);
-    doc.setTextColor(0,0,0);
-    doc.setDrawColor(150);
-    doc.setLineWidth(0.2);
+const drawHeader = (y) => {
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7);
+  doc.setTextColor(0, 0, 0);
+  doc.setFillColor(255, 255, 255);
+  doc.setDrawColor(190);
 
-    let x=pageLeft;
+  let x = pageLeft;
 
-    headers.forEach((h,i)=>{
-
-        // Remove coloured background
-        doc.setFillColor(255,255,255);
-
-        // Draw white cell with thin border
-       doc.rect(x, y, fitted[i], rowH, "F");
-       doc.rect(x, y, fitted[i], rowH, "S");
-        // Write black heading text
-        doc.setTextColor(0,0,0);
-        doc.text(
-            String(h),
-            x+1.5,
-            y+5.2,
-            {maxWidth:fitted[i]-3}
-        );
-
-        x+=fitted[i];
+  headers.forEach((h, i) => {
+    doc.rect(x, y, fitted[i], rowH, "FD");
+    doc.text(String(h), x + 1.5, y + 5.2, {
+      maxWidth: fitted[i] - 3
     });
+    x += fitted[i];
+  });
 
-    doc.setFont("helvetica","normal");
-    doc.setTextColor(0,0,0);
+  doc.setFont("helvetica", "normal");
 };
 
     let y=top;drawHeader(y);y+=rowH;
