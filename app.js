@@ -530,8 +530,8 @@ const drawHeader=(y)=>{
         doc.setFillColor(255,255,255);
 
         // Draw white cell with thin border
-        doc.rect(x,y,fitted[i],rowH,"FD");
-
+       doc.rect(x, y, fitted[i], rowH, "F");
+       doc.rect(x, y, fitted[i], rowH, "S");
         // Write black heading text
         doc.setTextColor(0,0,0);
         doc.text(
