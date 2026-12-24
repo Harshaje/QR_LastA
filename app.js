@@ -533,7 +533,7 @@ function exportPDF() {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(16);
     doc.setTextColor(0, 0, 0);
-    doc.text("DATE-WISE ATTENDANCE REPORT", pageLeft, 15);
+    doc.text("New_DATE-WISE ATTENDANCE REPORT", pageLeft, 15);
     
     // Subtitle in pure black
     doc.setFont("helvetica", "normal");
